@@ -2,6 +2,7 @@ from flask import Flask, render_template, request, send_from_directory
 from flask_socketio import SocketIO, emit
 import sqlite3
 from datetime import datetime
+import os  # <-- Добавлено для получения порта от Railway
 
 app = Flask(__name__)
 socketio = SocketIO(app, cors_allowed_origins="*")
@@ -23,6 +24,7 @@ def init_db():
     conn.commit()
     conn.close()
 
+# Инициализируем БД при запуске
 init_db()
 
 def get_db_connection():
@@ -35,7 +37,7 @@ def index():
     return render_template('index.html')
 
 # ==========================================
-# НОВЫЕ МАРШРУТЫ ДЛЯ PWA
+# МАРШРУТЫ ДЛЯ PWA
 # ==========================================
 @app.route('/manifest.json')
 def manifest():
@@ -83,5 +85,13 @@ def handle_message(data):
             'timestamp': new_msg['timestamp']
         }, broadcast=True)
 
+# ==========================================
+# ЗАПУСК СЕРВЕРА (Оптимизировано для Railway)
+# ==========================================
 if __name__ == '__main__':
-    socketio.run(app, debug=True, port=5000)
+    # Берем порт из настроек Railway, или 5000 по умолчанию для локальной разработки
+    port = int(os.environ.get('PORT', 5000))
+    
+    # host='0.0.0.0' обязателен для работы на внешних серверах (Railway)
+    # debug=False важен для стабильной работы в интернете (продакшен)
+    socketio.run(app, host='0.0.0.0', port=port, debug=False)
